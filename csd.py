@@ -779,29 +779,36 @@ def nonnegative(value):
 
 def main():
     parser = argparse.ArgumentParser(description="CSD v0.1 · registro local de decisiones")
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("init", help="Instalar en una raíz Git").add_argument("destination")
+    commands = parser.add_subparsers(dest="command", required=True, title="Comandos")
+    commands.add_parser("init", help="Instalar en una raíz Git").add_argument(
+        "destination", help="Ruta a la raíz del repositorio Git de destino")
     for name, desc in [("query", "Buscar registros"), ("show", "Leer un registro"),
                        ("impact", "Recorrer relaciones"), ("check", "Validar integridad"),
                        ("render", "Generar HTML"), ("open", "Generar y abrir HTML")]:
-        cmd = commands.add_parser(name, help=desc)
+        cmd = commands.add_parser(name, help=desc, description=desc)
         if name in {"query", "show", "impact", "check"}:
-            cmd.add_argument("--json", action="store_true")
+            cmd.add_argument("--json", action="store_true", help="Emitir el resultado en JSON")
         if name == "check":
             cmd.add_argument("--against", metavar="REF", help="Comparar con un commit Git anterior")
         if name in {"query", "show", "impact"}:
             cmd.add_argument("--history", action="store_true", help="Incluir propuestas e histórico")
-            cmd.add_argument("--limit", type=nonnegative, default=20)
-            cmd.add_argument("--offset", type=nonnegative, default=0)
+            cmd.add_argument("--limit", type=nonnegative, default=20, help="Máximo de resultados (por defecto: 20)")
+            cmd.add_argument("--offset", type=nonnegative, default=0, help="Resultados que omitir al inicio (por defecto: 0)")
         if name in {"show", "impact"}:
-            cmd.add_argument("identifier")
+            cmd.add_argument("identifier", help="ID del registro, por ejemplo DEC-001 o REQ-001@1")
         if name == "impact":
-            cmd.add_argument("--depth", type=nonnegative, default=2)
+            cmd.add_argument("--depth", type=nonnegative, default=2, help="Profundidad del recorrido (por defecto: 2)")
         if name == "query":
             cmd.add_argument("--text", help="Texto contenido (sin distinguir mayúsculas)")
             cmd.add_argument("--status", action="append", help="Estado explícito (repetible)")
             cmd.add_argument("--id", action="append", help="ID o prefijo (repetible)")
+    help_cmd = commands.add_parser("help", help="Ver todos los comandos o la ayuda de uno")
+    help_cmd.add_argument("topic", nargs="?", choices=commands.choices, metavar="COMANDO",
+                          help="Comando que quieres consultar, por ejemplo impact")
     args = parser.parse_args()
+    if args.command == "help":
+        commands.choices.get(args.topic, parser).print_help()
+        return 0
     if args.command == "init":
         install(args.destination)
         return 0

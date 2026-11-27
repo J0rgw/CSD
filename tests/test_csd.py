@@ -98,6 +98,16 @@ class CSDTest(unittest.TestCase):
         self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths})
         self.assertEqual(self.check()["errors"], 0)
 
+    def test_help_before_init(self):
+        script = SOURCE / "csd.py"
+        overview = self.cli("help", script=script)
+        self.assertEqual(overview, self.cli("--help", script=script))
+        for topic in ("init", "query", "show", "impact", "check", "render", "open", "help"):
+            with self.subTest(topic=topic):
+                self.assertIn(topic, overview)
+                self.assertEqual(self.cli("help", topic, script=script), self.cli(topic, "--help", script=script))
+        self.assertIn("desconocido", self.cli("help", "desconocido", script=script, code=2))
+
     def test_install_preflight(self):
         agents = self.root / "AGENTS.md"
         agents.write_text(csd.BEGIN)
