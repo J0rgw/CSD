@@ -1,0 +1,14 @@
+name: Test Homebrew installation
+on: workflow_dispatch
+permissions: {}
+
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install and test the published formula
+        run: |
+          brew tap j0rgw/csd https://github.com/J0rgw/CSD.git
+          brew install j0rgw/csd/csd
+          brew test j0rgw/csd/csd

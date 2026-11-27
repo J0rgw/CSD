@@ -4,6 +4,30 @@ CSD conserva las peticiones, requisitos, decisiones y evidencias de un proyecto 
 
 ## Instalación y uso
 
+### Con Homebrew (macOS o Linux)
+
+Registra este repositorio como tap una vez por dispositivo e instala la fórmula.
+
+```sh
+brew tap j0rgw/csd https://github.com/J0rgw/CSD.git
+brew install j0rgw/csd/csd
+csd init "/ruta/al/proyecto"
+```
+
+### Descarga directa (Windows, macOS o Linux)
+
+El [ZIP de v0.1.0](https://github.com/J0rgw/CSD/releases/download/v0.1.0/CSD-v0.1.0.zip) contiene el instalador y el protocolo. Puedes descargarlo desde la consola y descomprimirlo con Python.
+
+```console
+curl -fL -o CSD-v0.1.0.zip https://github.com/J0rgw/CSD/releases/download/v0.1.0/CSD-v0.1.0.zip
+python -m zipfile -e CSD-v0.1.0.zip .
+cd CSD-v0.1.0
+```
+
+En Windows PowerShell usa `curl.exe`. En sistemas con el intérprete disponible como `python3`, sustituye `python` por `python3`.
+
+### Inicializar y abrir el Explorer
+
 Se necesitan Python 3.10+ y Git en PATH. Desde esta carpeta, instala en la **raíz** del repositorio de destino. Sustituye la ruta por la de tu proyecto. En Windows también puedes usar `py -3` si selecciona Python 3.10 o posterior.
 
 ```console
