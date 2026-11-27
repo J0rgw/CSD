@@ -22,12 +22,12 @@ csd open
 
 ## Usar la descarga en Windows, macOS o Linux
 
-Necesitas Git y Python 3.10 o posterior. Puedes descargar el [ZIP de la versión 0.1.0](https://github.com/J0rgw/CSD/releases/download/v0.1.0/CSD-v0.1.0.zip) o hacerlo todo desde la terminal.
+Necesitas Git y Python 3.10 o posterior. Puedes descargar el [ZIP de la versión 0.1.1](https://github.com/J0rgw/CSD/releases/download/v0.1.1/CSD-v0.1.1.zip) o hacerlo todo desde la terminal.
 
 ```sh
-curl -fL -o CSD-v0.1.0.zip https://github.com/J0rgw/CSD/releases/download/v0.1.0/CSD-v0.1.0.zip
-python3 -m zipfile -e CSD-v0.1.0.zip .
-python3 CSD-v0.1.0/csd.py init "/ruta/al/proyecto"
+curl -fL -o CSD-v0.1.1.zip https://github.com/J0rgw/CSD/releases/download/v0.1.1/CSD-v0.1.1.zip
+python3 -m zipfile -e CSD-v0.1.1.zip .
+python3 CSD-v0.1.1/csd.py init "/ruta/al/proyecto"
 cd "/ruta/al/proyecto"
 python3 .csd/csd.py open
 ```
@@ -36,7 +36,7 @@ En PowerShell usa `curl.exe` y `py -3`. Después de la instalación, el proyecto
 
 ## Probar la copia de desarrollo en macOS
 
-La versión 0.1.0 de Homebrew y del ZIP muestra la ayuda con `--help`. La copia de desarrollo admite también `csd help`. Para probarla en zsh, abre la terminal en la carpeta que contiene el `csd.py` de desarrollo y pega estas líneas.
+Si quieres que el comando `csd` use tu copia de desarrollo, abre la terminal en la carpeta que contiene su archivo `csd.py` y pega estas líneas en zsh.
 
 ```sh
 csd_script="$PWD/csd.py"
@@ -68,7 +68,7 @@ Ejecuta los comandos desde la raíz del proyecto. Los ejemplos con identificador
 
 | Comando | Para qué sirve |
 |---|---|
-| `csd --help` | Ver los comandos disponibles. Con `csd impact --help` puedes consultar las opciones de uno. |
+| `csd help` | Ver los comandos disponibles. Usa `csd help impact` para consultar las opciones de uno. También funcionan `csd --help` y `csd impact --help`. |
 | `csd query --text "formato"` | Buscar entre los registros vigentes. Añade `--history` para incluir las propuestas y el histórico. |
 | `csd show DEC-001` | Leer la decisión completa y ver sus enlaces directos. |
 | `csd impact DEC-001 --depth 2` | Seguir las relaciones hasta dos pasos en ambos sentidos. |
