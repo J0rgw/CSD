@@ -279,6 +279,17 @@ class CSDTest(unittest.TestCase):
         report = self.check("--against", first, code=1)
         self.assertIn("identificador reutilizado", str(report))
 
+    def test_git_line_endings_inside_csv_fields(self):
+        self.git("config", "core.autocrlf", "true")
+        self.seed()
+        path = self.folder / "requirements.csv"
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        base = self.commit()
+        self.assertNotIn("\r", self.git("show", base + ":.csd/requirements.csv"))
+        self.assertEqual(self.check("--against", base)["errors"], 0)
+        path.write_bytes(path.read_bytes().replace(b"saltos", b"cambios"))
+        self.assertIn("Contenido histórico alterado", str(self.check("--against", base, code=1)))
+
     def test_cannot_repurpose_an_accepted_successor(self):
         self.seed()
         decisions = self.read("decisions")

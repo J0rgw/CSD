@@ -102,7 +102,7 @@ def install(destination):
             data = (source / name).read_bytes()
             if not path.exists():
                 writes[path] = data
-            elif path.read_bytes() != data:
+            elif path.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
                 raise Problem(f"Archivo preexistente diferente: {path}")
     agents = root / "AGENTS.md"
     if agents.is_symlink() or (agents.exists() and not agents.is_file()):
@@ -594,7 +594,8 @@ def compare(reg, ref):
             allowed.update({"Closed", "Withdrawn"})
         if current not in allowed:
             reg.issue(key, f"Transición histórica inválida: {previous} → {current}")
-        changed = sorted(f for f in fields if before[f] != after[f])
+        # Git puede convertir LF a CRLF incluso dentro de una celda CSV multilínea.
+        changed = sorted(f for f in fields if before[f].replace("\r\n", "\n") != after[f].replace("\r\n", "\n"))
         if changed:
             reg.issue(key, "Contenido histórico alterado o identificador reutilizado: " + ", ".join(changed))
     old_edges = {tuple(r.values()) for r in base.rows["relations"]}
