@@ -1,0 +1,3 @@
+id,title,decision,rationale,alternatives,origin,author,status,approval_status,approval_evidence,implementation_status,verification_status,verification_evidence,date
+DEC-001,Leer por líneas,Usar lectura incremental.,Limitar el uso de memoria.,Lectura completa,Agent,Agente de prueba,Accepted,Approved,"{""human"":""Responsable de prueba"",""date"":""2026-01-02"",""reference"":""acta de fixture A1""}",Implemented,Unverified,,2026-01-02
+DEC-002,Ajustar lectura,Aumentar el bloque.,Reducir llamadas de lectura.,Mantener tamaño,Agent,Agente de prueba,Proposed,Pending,,Pending,Unverified,,2026-01-03

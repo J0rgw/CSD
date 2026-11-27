@@ -1,0 +1,8 @@
+source,relation,target
+DEC-001,satisfies,REQ-001@1
+DEC-001,depends_on,REQ-002@1
+DEC-001,originates_from,CHG-001
+DEC-001,implemented_by,src/reader.py
+DEC-001,verified_by,tests/test_reader.py
+DEC-002,supersedes,DEC-001
+REQ-001@1,depends_on,REQ-002@1

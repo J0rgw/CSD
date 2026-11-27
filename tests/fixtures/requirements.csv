@@ -1,0 +1,5 @@
+id,version,title,description,type,origin,status,acceptance_criteria
+REQ-001,1,Formato de salida,"Conservar acentos, comas y
+saltos de línea.",Constraint,Human,Accepted,Los bytes se conservan.
+REQ-001,2,Formato ampliado,Admitir otro formato.,Functional,Human,Proposed,Pendiente de decisión.
+REQ-002,1,Lectura local,Leer desde disco.,Functional,Human,Accepted,Puede ejecutarse sin red.
