@@ -697,7 +697,8 @@ h3{font-size:.95rem;margin:1.25rem 0 .4rem}h4{font-size:.85rem;margin:.9rem 0 .3
 input,select,button{font:inherit;font-size:.9rem;color:var(--fg);background:#fff;border:1px solid #9aabaf;border-radius:3px;padding:.28rem .5rem}
 button{cursor:pointer}#search{width:100%}#stray{font-size:.8rem;color:var(--muted);margin:0}
 #stray{color:var(--warn)}.toolbar p{flex-basis:100%}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42rem);gap:1.25rem;align-items:start}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem;align-items:start}
+body[data-open] .workspace{grid-template-columns:minmax(0,1fr) minmax(0,42rem)}body:not([data-open]) #detail{display:none}
 body[data-tab=relations] .workspace,body[data-tab=coverage] .workspace,body[data-tab=integrity] .workspace{grid-template-columns:minmax(0,1fr)}
 body[data-tab=relations] #detail,body[data-tab=coverage] #detail,body[data-tab=integrity] #detail,body[data-tab=coverage] .toolbar{display:none}
 #coverage{padding-top:.8rem}#coverage .rel{width:auto;min-width:min(40rem,100%)}.matrix thead th:first-child{text-align:left}#coverage h4 small{font-weight:400}
@@ -713,8 +714,10 @@ body[data-tab=relations] #detail,body[data-tab=coverage] #detail,body[data-tab=i
 .rel-label{color:var(--muted);font-size:.82rem}
 #detail{position:sticky;top:.5rem;max-height:calc(100vh - 1rem);overflow:auto;background:var(--panel);border:1px solid var(--line);padding:.9rem 1.2rem 1.2rem}
 #detail header{border-bottom:1px solid var(--soft);padding-bottom:.6rem}
+.close{position:sticky;top:0;float:right;z-index:1;margin:-.3rem -.5rem 0 .5rem;font-size:1.4rem;line-height:1;padding:.1rem .55rem .25rem;background:var(--panel);border-color:transparent}
+.close:hover{border-color:#9aabaf}
 .kind{margin:0;font-size:.8rem;color:var(--muted)}h2 .id{margin-right:.4rem;color:var(--accent);user-select:all}
-.tools{margin:.2rem 0 .5rem;display:flex;gap:.5rem}.tools button{font-size:.8rem;padding:.15rem .5rem}.back{display:none}
+.tools{margin:.2rem 0 .5rem;display:flex;gap:.5rem}.tools button{font-size:.8rem;padding:.15rem .5rem}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}
 .list{background:var(--panel);border:1px solid var(--line)}
 th{text-align:left;font-size:.78rem;font-weight:600;color:var(--muted);padding:.4rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -737,7 +740,7 @@ tr.error td:first-child,li.error{border-left:3px solid var(--err);padding-left:.
 ul.issues li{list-style:none;margin:.2rem 0 .2rem -1.1rem}
 .checks{max-width:56rem}.checks button{font-size:.8rem;padding:.1rem .45rem}
 section>p:first-child{margin-top:0}
-@media(max-width:960px){.workspace{grid-template-columns:minmax(0,1fr)}#detail{position:static;max-height:none}.back{display:inline-block}}
+@media(max-width:960px){body[data-open] .workspace{grid-template-columns:minmax(0,1fr)}body[data-open] main{display:none}#detail{position:static;max-height:none}}
 @media(max-width:640px){.list thead{display:none}.list tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 .6rem;padding:.45rem .6rem;border-top:1px solid var(--soft)}
 .list td{border:0;padding:0}.list td:nth-child(n+3){grid-column:2}.list td.meta{white-space:normal}
 tr.error td:first-child,tr.warning td:first-child{border:0;padding:0}.list td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}.matrix .sub{display:none}dl:not(.facts){display:block}dt{margin-top:.4rem}.facts dt{margin:0}}
@@ -748,7 +751,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const sections = $$('main > section'), tabs = $$('.tabs a'), detail = document.getElementById('detail');
 const search = document.getElementById('search'), info = document.getElementById('results');
 const reset = document.getElementById('reset'), stray = document.getElementById('stray');
-const placeholder = document.getElementById('placeholder'), articles = $$('article[data-key]', detail);
+const articles = $$('article[data-key]', detail);
 const selects = {status: document.getElementById('status'), kind: document.getElementById('kind'),
                  phase: document.getElementById('phase'), areas: document.getElementById('areas')};
 const AREAS = {'-': 'Sin archivos enlazados', '.': 'Raíz del repositorio'};
@@ -819,7 +822,7 @@ function activate(id) {
 }
 function show(article, from) {
   for (const a of articles) a.hidden = a !== article;
-  placeholder.hidden = !!article;
+  document.body.toggleAttribute('data-open', !!article);
   if (current) { current.classList.remove('selected'); current.querySelector('a').removeAttribute('aria-current'); }
   current = article ? rowFor.get(article.id) || null : null;
   if (current) { current.classList.add('selected'); current.querySelector('a').setAttribute('aria-current', 'true'); }
@@ -846,7 +849,7 @@ function route(from) {
   }
   activate(el && el.matches('main > section') ? el.id : state.tab);
   show(document.getElementById(state.selected[state.tab] || '') || null, null);
-  if (from === 'initial') scrollTo(0, 0);
+  if (from === 'initial') { scrollTo(0, 0); addEventListener('load', () => scrollTo(0, 0), {once: true}); }
 }
 function impact(article, depth) {
   const root = article.dataset.key, box = article.querySelector('.tree');
@@ -922,11 +925,7 @@ document.addEventListener('click', e => {
     impact(button.closest('article'), state.depth);
     return save();
   }
-  if (button && button.classList.contains('back')) {
-    if (current && !current.hidden) { current.scrollIntoView({block: 'center'}); current.querySelector('a').focus({preventScroll: true}); }
-    else scrollTo(0, 0);
-    return;
-  }
+  if (button && button.classList.contains('close')) return close();
   if (button && button.dataset.check) {
     Object.assign(filtersOf('integrity'), {status: '', kind: button.dataset.check});
     activate('integrity');
@@ -935,7 +934,14 @@ document.addEventListener('click', e => {
   const row = e.target.closest('main tr[data-target]');
   if (row && !button && !String(getSelection())) navigate('#' + row.dataset.target, 'list');
 });
+function close() {
+  const row = current;
+  delete state.selected[state.tab];
+  navigate('#' + state.tab, null);
+  if (row && !row.hidden) { row.scrollIntoView({block: 'nearest'}); row.querySelector('a').focus({preventScroll: true}); }
+}
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.hasAttribute('data-open') && !e.target.closest('input, select, textarea')) return close();
   if (e.key === '/' && !e.target.closest('input, select, textarea')) { e.preventDefault(); search.focus(); search.select(); return; }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   const row = e.target.closest('main table.list tr');
@@ -1250,7 +1256,7 @@ def render(reg):
                 f' data-summary="{esc(title_of(key))}" data-state="{esc(term(table, "status", row["status"]))}, {esc(phase)}" hidden><header>'
                 f'<p class="kind">{kind}</p><h2 tabindex="-1"><span class="id">{esc(key)}</span>{title}</h2>'
                 f'<p class="tools"><button type="button" class="copy" data-copy="{esc(key)}" aria-live="polite">'
-                f'Copiar ID</button><button type="button" class="back">Volver a la lista</button></p>{head}</header>'
+                f'Copiar ID</button></p>{head}</header>'
                 + "".join(body) + integrity(key, table, row) + "</article>")
 
     relation_rows = []
@@ -1435,7 +1441,7 @@ def render(reg):
     document = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{signature}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>CSD Explorer: {esc(reg.root.name)}</title><style>{CSS}</style>
-<noscript><style>main>section[hidden],#detail article[hidden]{{display:block!important}}</style></noscript></head>
+<noscript><style>main>section[hidden],#detail,#detail article[hidden]{{display:block!important}}.close{{display:none}}</style></noscript></head>
 <body data-tab="requirements"><header class="top"><h1>CSD Explorer <span class="repo">{esc(reg.root.name)}</span></h1>
 <details class="prov"><summary>Commit <code>{esc(short)}</code>, {esc(tree)}, generada {now.strftime('%Y-%m-%d %H:%M')} UTC</summary>{provenance}</details></header>
 <nav class="tabs" aria-label="Vistas">{tabs}</nav>
@@ -1445,7 +1451,7 @@ def render(reg):
 <button id="reset" type="button" hidden>Quitar filtros</button>
 <p id="results" class="sr" aria-live="polite"></p><p id="stray" hidden>El registro abierto está oculto por los filtros.</p></div>
 <div class="workspace"><main>{''.join(content)}</main><aside id="detail" aria-label="Detalle del registro">
-<p id="placeholder" class="note">Selecciona un registro.</p>
+<button type="button" class="close" aria-label="Cerrar detalle" title="Cerrar (Esc)">×</button>
 {''.join(articles)}</aside></div><script>{JS}</script></body></html>"""
     dest = reg.root / ".csd" / "explorer.html"
     atomic_write(dest, document.encode())
