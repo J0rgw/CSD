@@ -1,8 +1,8 @@
 class Csd < Formula
   desc "Track project requirements, decisions, and verification evidence in Git"
   homepage "https://github.com/J0rgw/CSD"
-  url "https://github.com/J0rgw/CSD/releases/download/v0.1.1/CSD-v0.1.1.zip"
-  sha256 "4f8ac9f1793aabff71259ff688f8e4afc36a65d8a33d44ba44026f8130873ec8"
+  url "https://github.com/J0rgw/CSD/releases/download/v0.2.0/CSD-v0.2.0.zip"
+  sha256 "f68cd41e589fa11d10c5e9036478c5295de9df5d50abe288d1ef9e6828174eab"
 
   depends_on "python@3.14"
 
