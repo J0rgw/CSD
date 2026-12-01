@@ -415,7 +415,7 @@ class CSDTest(unittest.TestCase):
             self.assertEqual(csd.main(), 0)
             target = self.folder / "explorer.html"
             self.assertTrue(target.is_file())
-            browser.assert_called_once_with(target.as_uri())
+            browser.assert_called_once_with(target.resolve().as_uri())
 
     def test_malformed_csv_and_version_numbers(self):
         self.seed()
