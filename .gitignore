@@ -1,0 +1,7 @@
+# CSD info docs (presentations, reports, briefings)
+*.pptx
+*.pdf
+Claude outputs/
+
+# macOS
+.DS_Store
