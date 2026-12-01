@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import html
 import json
 import shutil
 import subprocess
@@ -369,6 +370,43 @@ class CSDTest(unittest.TestCase):
             if "href" in attrs:
                 self.assertTrue(attrs["href"].startswith("#"))
                 self.assertIn(attrs["href"][1:], ids)
+
+    def test_explorer_excerpt_and_traceability(self):
+        self.seed()
+        request = "Primera línea de la petición.\n" + "detalle " * 200
+        changes = self.read("changes")
+        changes[0]["original_request"] = request
+        self.write("changes", changes)
+        self.cli("render")
+        page = (self.folder / "explorer.html").read_text(encoding="utf-8")
+        self.assertIn("<td>Primera línea de la petición. …</td>", page)
+        self.assertEqual(page.count(html.escape(request)), 1)
+        start = page.index('<article id="REQ-001@1"')
+        detail = page[start:page.index("</article>", start)]
+        for term in ("Decisiones que lo satisfacen", 'href="#DEC-001"', 'href="#REQ-001@2"',
+                     "Sin relaciones registradas en relations.csv: Origen"):
+            self.assertIn(term, detail)
+        self.assertNotIn('href="#CHG-001"', detail)
+
+    def test_explorer_coverage_and_mentions(self):
+        self.seed()
+        rows = self.read("decisions")
+        rows[1]["rationale"] += " Ver REQ-002, DEC-001 y REQ-404."
+        self.write("decisions", rows)
+        self.cli("render")
+        page = (self.folder / "explorer.html").read_text(encoding="utf-8")
+        coverage = page[page.index('<section id="coverage"'):page.index('<section id="integrity"')]
+        gap = coverage[coverage.index("Requisitos vigentes sin decisión"):coverage.index("Requisitos vigentes sin cambio")]
+        self.assertIn('href="#REQ-002@1"', gap)
+        self.assertNotIn('href="#REQ-001@1"', gap)
+        self.assertIn('aria-label="DEC-001 satisface REQ-001@1"', coverage)
+        self.assertIn('data-areas="src|tests"', page)
+        start = page.index('<article id="DEC-002"')
+        detail = page[start:page.index("</article>", start)]
+        mentions = detail[detail.index("Menciones en el texto"):]
+        self.assertIn('href="#REQ-002@1">REQ-002</a>', mentions)
+        self.assertIn("REQ-404</code> <span class=\"flag\">no consta en los CSV", mentions)
+        self.assertNotIn('href="#DEC-001"', mentions)
 
     def test_open_regenerates_before_launch(self):
         self.install()
