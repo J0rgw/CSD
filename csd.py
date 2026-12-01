@@ -5,6 +5,7 @@ import hashlib
 import html
 import io
 import json
+import ntpath
 import os
 import re
 import subprocess
@@ -379,11 +380,15 @@ def valid_id(value, prefix):
     return re.fullmatch(prefix + r"-(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})", value) is not None
 
 
+# ntpath.isreserved existe desde Python 3.13, que declara obsoleto PurePath.is_reserved().
+reserved_name = getattr(ntpath, "isreserved", None) or (lambda part: PureWindowsPath(part).is_reserved())
+
+
 def artifact_path(root, value):
     parts = value.split("/")
     win = PureWindowsPath(value)
     if (not value or win.anchor or "\\" in value or ":" in value or "\x00" in value
-            or any(p in {"", ".", ".."} or PureWindowsPath(p).is_reserved() for p in parts)):
+            or any(p in {"", ".", ".."} or reserved_name(p) for p in parts)):
         raise ValueError("Ruta relativa no válida.")
     path = (root / PurePosixPath(value)).resolve()
     if not path.is_relative_to(root):
