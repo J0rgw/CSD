@@ -110,6 +110,20 @@ class CSDTest(unittest.TestCase):
                 self.assertEqual(self.cli("help", topic, script=script), self.cli(topic, "--help", script=script))
         self.assertIn("desconocido", self.cli("help", "desconocido", script=script, code=2))
 
+    def test_update_replaces_engine_only(self):
+        self.seed()
+        engine = self.folder / "csd.py"
+        engine.write_bytes(b"# version anterior\r\nprint(1)\r\n")
+        csvs = {p: p.read_bytes() for p in self.folder.glob("*.csv")}
+        agents = (self.root / "AGENTS.md").read_bytes()
+        self.assertIn("init --update", self.cli("init", str(self.root), script=SOURCE / "csd.py", code=2))
+        self.assertIn("archivos escritos: 1", self.cli("init", str(self.root), "--update", script=SOURCE / "csd.py"))
+        self.assertEqual(engine.read_bytes(), (SOURCE / "csd.py").read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(csvs, {p: p.read_bytes() for p in self.folder.glob("*.csv")})
+        self.assertEqual(agents, (self.root / "AGENTS.md").read_bytes())
+        self.assertIn("archivos escritos: 0", self.cli("init", str(self.root), "--update", script=SOURCE / "csd.py"))
+        self.assertEqual(self.check()["errors"], 0)
+
     def test_install_preflight(self):
         agents = self.root / "AGENTS.md"
         agents.write_text(csd.BEGIN)

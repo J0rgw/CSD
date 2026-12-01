@@ -1,4 +1,4 @@
-"""CSD v0.1. Motor local autónomo. Requiere Python 3.10+."""
+"""CSD 0.2.0, protocolo v0.1. Motor local autónomo. Requiere Python 3.10+."""
 import argparse
 import csv
 import hashlib
@@ -16,6 +16,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
+VERSION = "0.2.0"
 SCHEMA = {
     "requirements": "id version title description type origin status acceptance_criteria".split(),
     "decisions": ("id title decision rationale alternatives origin author status approval_status "
@@ -77,7 +78,7 @@ def atomic_write(path, data):
         tmp.unlink(missing_ok=True)
 
 
-def install(destination):
+def install(destination, update=False):
     root = Path(destination).resolve()
     if not root.is_dir() or Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel").rstrip(b"\r\n"))).resolve() != root:
         raise Problem("Indica la raíz de un repositorio Git existente.")
@@ -102,8 +103,15 @@ def install(destination):
             data = (source / name).read_bytes()
             if not path.exists():
                 writes[path] = data
-            elif path.read_bytes().replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n"):
-                raise Problem(f"Archivo preexistente diferente: {path}")
+                continue
+            current = path.read_bytes()
+            if current.replace(b"\r\n", b"\n") == data.replace(b"\r\n", b"\n"):
+                continue
+            if not update:
+                raise Problem(f"Archivo preexistente diferente: {path}. Usa init --update para sustituirlo.")
+            # Conserva el final de línea de la copia instalada para no alterar todo el archivo en Git.
+            data = data.replace(b"\r\n", b"\n")
+            writes[path] = data.replace(b"\n", b"\r\n") if b"\r\n" in current else data
     agents = root / "AGENTS.md"
     if agents.is_symlink() or (agents.exists() and not agents.is_file()):
         raise Problem(f"Destino incompatible: {agents}")
@@ -1478,10 +1486,14 @@ def nonnegative(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CSD v0.1 · registro local de decisiones")
+    parser = argparse.ArgumentParser(description=f"CSD {VERSION} · registro local de decisiones")
+    parser.add_argument("--version", action="version", version=f"CSD {VERSION} (protocolo v0.1)")
     commands = parser.add_subparsers(dest="command", required=True, title="Comandos")
-    commands.add_parser("init", help="Instalar en una raíz Git").add_argument(
-        "destination", help="Ruta a la raíz del repositorio Git de destino")
+    init = commands.add_parser("init", help="Instalar o actualizar en una raíz Git",
+                               description="Instalar o actualizar en una raíz Git")
+    init.add_argument("destination", help="Ruta a la raíz del repositorio Git de destino")
+    init.add_argument("--update", action="store_true",
+                      help="Sustituir .csd/csd.py y .csd/PROTOCOL.md por los de esta versión. Los CSV no se modifican")
     for name, desc in [("query", "Buscar registros"), ("show", "Leer un registro"),
                        ("impact", "Recorrer relaciones"), ("check", "Validar integridad"),
                        ("render", "Generar HTML"), ("open", "Generar y abrir HTML")]:
@@ -1510,7 +1522,7 @@ def main():
         commands.choices.get(args.topic, parser).print_help()
         return 0
     if args.command == "init":
-        install(args.destination)
+        install(args.destination, args.update)
         return 0
     folder = Path(__file__).resolve().parent
     root = folder.parent if folder.name == ".csd" else Path.cwd().resolve()
