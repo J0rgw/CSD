@@ -1,4 +1,4 @@
-"""CSD 0.2.0, protocolo v0.1. Motor local autónomo. Requiere Python 3.10+."""
+"""CSD 0.2.1, protocolo v0.1. Motor local autónomo. Requiere Python 3.10+."""
 import argparse
 import csv
 import hashlib
@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 SCHEMA = {
     "requirements": "id version title description type origin status acceptance_criteria".split(),
     "decisions": ("id title decision rationale alternatives origin author status approval_status "

@@ -22,12 +22,12 @@ csd open
 
 ## Usar la descarga en Windows, macOS o Linux
 
-Necesitas Git y Python 3.10 o posterior. Puedes descargar el [ZIP de la versión 0.2.0](https://github.com/J0rgw/CSD/releases/download/v0.2.0/CSD-v0.2.0.zip) o hacerlo todo desde la terminal.
+Necesitas Git y Python 3.10 o posterior. Puedes descargar el [ZIP de la versión 0.2.1](https://github.com/J0rgw/CSD/releases/download/v0.2.1/CSD-v0.2.1.zip) o hacerlo todo desde la terminal.
 
 ```sh
-curl -fL -o CSD-v0.2.0.zip https://github.com/J0rgw/CSD/releases/download/v0.2.0/CSD-v0.2.0.zip
-python3 -m zipfile -e CSD-v0.2.0.zip .
-python3 CSD-v0.2.0/csd.py init "/ruta/al/proyecto"
+curl -fL -o CSD-v0.2.1.zip https://github.com/J0rgw/CSD/releases/download/v0.2.1/CSD-v0.2.1.zip
+python3 -m zipfile -e CSD-v0.2.1.zip .
+python3 CSD-v0.2.1/csd.py init "/ruta/al/proyecto"
 cd "/ruta/al/proyecto"
 python3 .csd/csd.py open
 ```
@@ -43,7 +43,7 @@ brew update && brew upgrade j0rgw/csd/csd
 csd init . --update
 ```
 
-Con la descarga, ejecuta `python3 CSD-v0.2.0/csd.py init "/ruta/al/proyecto" --update`. La opción `--update` sustituye `.csd/csd.py` y `.csd/PROTOCOL.md` por los de la versión que la ejecuta y no modifica los CSV. Sin ella, `init` se detiene si el proyecto tiene otra versión. Para ver la versión de un proyecto, ejecuta `python3 .csd/csd.py --version`. Revisa el cambio en Git y guárdalo con el proyecto.
+Con la descarga, ejecuta `python3 CSD-v0.2.1/csd.py init "/ruta/al/proyecto" --update`. La opción `--update` sustituye `.csd/csd.py` y `.csd/PROTOCOL.md` por los de la versión que la ejecuta y no modifica los CSV. Sin ella, `init` se detiene si el proyecto tiene otra versión. Para ver la versión de un proyecto, ejecuta `python3 .csd/csd.py --version`. Revisa el cambio en Git y guárdalo con el proyecto.
 
 ## Probar la copia de desarrollo en macOS
 
