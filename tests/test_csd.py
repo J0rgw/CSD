@@ -384,7 +384,7 @@ class CSDTest(unittest.TestCase):
         start = page.index('<article id="REQ-001@1"')
         detail = page[start:page.index("</article>", start)]
         for term in ("Decisiones que lo satisfacen", 'href="#DEC-001"', 'href="#REQ-001@2"',
-                     "Sin relaciones registradas en relations.csv: Origen"):
+                     "Sin relaciones registradas: Origen"):
             self.assertIn(term, detail)
         self.assertNotIn('href="#CHG-001"', detail)
 
@@ -403,7 +403,7 @@ class CSDTest(unittest.TestCase):
         self.assertIn('data-areas="src|tests"', page)
         start = page.index('<article id="DEC-002"')
         detail = page[start:page.index("</article>", start)]
-        mentions = detail[detail.index("Menciones en el texto"):]
+        mentions = detail[detail.index("IDs citados sin relación registrada"):]
         self.assertIn('href="#REQ-002@1">REQ-002</a>', mentions)
         self.assertIn("REQ-404</code> <span class=\"flag\">no consta en los CSV", mentions)
         self.assertNotIn('href="#DEC-001"', mentions)

@@ -671,8 +671,7 @@ LEVELS = {"error": "Error", "warning": "Advertencia"}
 EVIDENCE_FIELDS = {"human": "Persona", "date": "Fecha", "reference": "Referencia", "git": "Commit",
                    "dirty": "Árbol con cambios", "files": "Archivos y huellas SHA-256", "command": "Comando",
                    "result": "Resultado"}
-FILE_STATES = {"presente": "Presente en el árbol actual", "ausente": "Ausente del árbol actual",
-               "ruta no válida": "Ruta no válida"}
+FILE_STATES = {"presente": "Presente", "ausente": "Ausente", "ruta no válida": "Ruta no válida"}
 ABBR = {"requirements": ("req.", "requisitos"), "decisions": ("dec.", "decisiones"), "changes": ("camb.", "cambios"),
         "file": ("arch.", "archivos"), None: ("rotas", "referencias sin registro")}
 CSS = """
@@ -696,7 +695,7 @@ h3{font-size:.95rem;margin:1.25rem 0 .4rem}h4{font-size:.85rem;margin:.9rem 0 .3
 .toolbar{display:flex;flex-wrap:wrap;gap:.4rem .75rem;align-items:end;padding:.7rem 0 .6rem}
 .toolbar label{display:grid;gap:.1rem;font-size:.8rem;color:var(--muted)}.toolbar .grow{flex:0 1 22rem}
 input,select,button{font:inherit;font-size:.9rem;color:var(--fg);background:#fff;border:1px solid #9aabaf;border-radius:3px;padding:.28rem .5rem}
-button{cursor:pointer}#search{width:100%}.hint,#results,#stray{font-size:.8rem;color:var(--muted);margin:0}
+button{cursor:pointer}#search{width:100%}#stray{font-size:.8rem;color:var(--muted);margin:0}
 #stray{color:var(--warn)}.toolbar p{flex-basis:100%}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42rem);gap:1.25rem;align-items:start}
 body[data-tab=relations] .workspace,body[data-tab=coverage] .workspace,body[data-tab=integrity] .workspace{grid-template-columns:minmax(0,1fr)}
@@ -725,13 +724,13 @@ tr[data-target]{cursor:pointer}tr[data-target]:hover{background:#f1f5f5}
 tr.selected{background:var(--sel);box-shadow:inset 3px 0 var(--accent)}
 .sub{display:block;font-size:.82rem;color:var(--muted);max-width:30rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 small,.muted{color:var(--muted)}.absent{color:var(--muted);font-style:italic}
-.flag,.bad{color:var(--err);font-weight:600}.raw{font-size:.75rem;color:var(--muted)}
+.flag,.bad{color:var(--err);font-weight:600}
 .literal{white-space:pre-wrap;overflow-wrap:anywhere;max-width:72ch;margin:0}
 pre.literal{font:.8rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);padding:.4rem .6rem}
 .note{font-size:.85rem;color:var(--muted);max-width:80ch}
 dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.2rem 1rem;margin:.4rem 0}
 dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.facts{font-size:.9rem}
-.rel{font-size:.88rem}.rel td:first-child{white-space:nowrap}.rel td{padding:.3rem .5rem}.rel th{padding:.3rem .5rem}
+.rel{font-size:.88rem}.rel td:first-child,.rel td.state{white-space:nowrap;overflow-wrap:normal}.rel td{padding:.3rem .5rem}.rel th{padding:.3rem .5rem}
 .files{margin:0;padding-left:1rem}.hash{font:.75rem ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}
 ul.issues{padding-left:1.1rem;margin:.3rem 0}
 tr.error td:first-child,li.error{border-left:3px solid var(--err);padding-left:.5rem}tr.warning td:first-child,li.warning{border-left:3px solid var(--warn);padding-left:.5rem}
@@ -887,7 +886,7 @@ function impact(article, depth) {
     return ul;
   };
   box.replaceChildren(children.size ? list(root) : make('p', 'Sin relaciones registradas.', 'note'));
-  if (beyond.size) box.append(make('p', beyond.size + (beyond.size === 1 ? ' relación queda' : ' relaciones quedan') + ' más allá de la profundidad ' + depth + '.', 'note'));
+  if (beyond.size) box.append(make('p', beyond.size + (beyond.size === 1 ? ' relación más' : ' relaciones más') + ' a mayor profundidad.', 'note'));
 }
 function navigate(hash, from) {
   if (hash !== location.hash) {
@@ -1023,7 +1022,7 @@ def render(reg):
         if not value.strip():
             return '<span class="absent">No registrado</span>'
         label = term(table, field, value)
-        return esc(label) + (f' <code class="raw">{esc(value)}</code>' if label != value else "")
+        return f'<span title="{esc(value)}">{esc(label)}</span>' if label != value else esc(label)
 
     def attrs(**data):
         return "".join(f' data-{k.rstrip("_").replace("_", "-")}="{esc(v)}"' for k, v in data.items() if v)
@@ -1051,10 +1050,10 @@ def render(reg):
         if key not in nodes:
             return '<span class="absent">No consta en los CSV</span>'
         table, row = nodes[key]
-        text = f'{esc(term(table, "status", row["status"]))} · {esc(reg.phase(key))}'
+        text = f'{esc(term(table, "status", row["status"]))}<br><small>{esc(reg.phase(key))}</small>'
         if table == "decisions":
-            text += (f'<br><small>Impl.: {esc(term(table, "implementation_status", row["implementation_status"]))}'
-                     f' · Verif.: {esc(term(table, "verification_status", row["verification_status"]))}</small>')
+            text += (f'<br><small>Implementación: {esc(term(table, "implementation_status", row["implementation_status"]))}'
+                     f'<br>Verificación: {esc(term(table, "verification_status", row["verification_status"]))}</small>')
         return text
 
     def links_cell(key):
@@ -1062,7 +1061,7 @@ def render(reg):
         counts = Counter("file" if o.startswith("file:") else nodes.get(o, (None,))[0] for o in others)
         if not counts:
             return '<span class="absent" title="Sin relaciones registradas">—</span>'
-        return " · ".join(f'{counts[t]} <abbr title="{ABBR[t][1]}">{ABBR[t][0]}</abbr>' for t in ABBR if counts[t])
+        return ", ".join(f'{counts[t]} <abbr title="{ABBR[t][1]}">{ABBR[t][0]}</abbr>' for t in ABBR if counts[t])
 
     def endpoint(key):
         sub = f'<span class="sub">{esc(title_of(key))}</span>' if key in nodes else ""
@@ -1075,14 +1074,14 @@ def render(reg):
             kind, outgoing = r["relation"], r["source"] == key
             names = RELATION_TERMS.get(kind)
             label = names[0 if outgoing else 1] if names else kind + (" →" if outgoing else " ←")
-            cells = f'<td>{esc(label)}<br><code class="raw">{esc(kind)}</code></td>'
+            cells = f'<td title="{esc(kind)}">{esc(label)}</td>'
             if kind in FILES and outgoing:
                 cells += (f'<td><code>{esc(r["target"])}</code></td>'
                           f'<td colspan="2">{FILE_STATES[file_state(r["target"])]}</td>')
             else:
                 other = r["target"] if outgoing else r["source"]
                 title = esc(title_of(other)) if other in nodes else ""
-                cells += f"<td>{ref(other)}</td><td>{title}</td><td>{state_of(other)}</td>"
+                cells += f'<td>{ref(other)}</td><td>{title}</td><td class="state">{state_of(other)}</td>'
             groups[GROUPS.get(kind, "other")].append(f"<tr>{cells}</tr>")
         titles = GROUP_TITLES[table]
         out, empty = [], []
@@ -1092,11 +1091,11 @@ def render(reg):
                 empty.append(title)
                 continue
             head = ("<th>Relación</th><th>Archivo</th><th colspan=\"2\">Comprobación</th>" if group == "files" else
-                    "<th>Relación</th><th>Registro</th><th>Título</th><th>Estado · vigencia</th>")
+                    "<th>Relación</th><th>Registro</th><th>Título</th><th>Estado</th>")
             out.append(f'<h4>{esc(title)}</h4><div class="wrap"><table class="rel"><thead><tr>{head}</tr></thead>'
                        f'<tbody>{"".join(groups[group])}</tbody></table></div>')
         if empty:
-            out.append(f'<p class="note">Sin relaciones registradas en relations.csv: {esc(", ".join(empty))}.</p>')
+            out.append(f'<p class="note">Sin relaciones registradas: {esc(", ".join(empty))}.</p>')
         return "<section><h3>Trazabilidad</h3>" + "".join(out) + "</section>"
 
     def evidence(raw):
@@ -1132,18 +1131,16 @@ def render(reg):
     def integrity(key, table, row):
         found = by_record.get(key, []) + (by_record.get(row["id"], []) if table == "requirements" else [])
         if not found:
-            return ('<section><h3>Integridad</h3><p class="note">Sin incidencias estructurales para este registro '
-                    'en esta instantánea.</p></section>')
-        items = "".join(f'<li class="{esc(i["level"])}"><b>{LEVELS.get(i["level"], esc(i["level"]))}</b> · '
-                        f'{esc(check_name(i))} · {esc(i["message"])}</li>' for i in found)
+            return '<section><h3>Integridad</h3><p class="note">Sin incidencias.</p></section>'
+        items = "".join(f'<li class="{esc(i["level"])}"><b>{LEVELS.get(i["level"], esc(i["level"]))}</b> '
+                        f'{esc(i["message"])}</li>' for i in found)
         return f'<section><h3>Integridad</h3><ul class="issues">{items}</ul></section>'
 
     def vigencia(key, table):
         phase = reg.phase(key)
         note = ""
         if table == "decisions" and phase == "indeterminada":
-            note = ('<br><small>No consta la aprobación requerida, o existe una sucesora efectiva sin que '
-                    'esta decisión figure como Superseded.</small>')
+            note = '<br><small>Falta la aprobación requerida o tiene una sucesora efectiva.</small>'
         return esc(phase) + note
 
     def base(key):
@@ -1173,9 +1170,7 @@ def render(reg):
                 if relations[i]["relation"] in FILES and relations[i]["source"] == key}
         return "|".join(sorted(dirs)) or "-"
 
-    impact_html = ('<section><h3>Impacto</h3><p class="note">Registros alcanzables siguiendo las relaciones registradas en '
-                   'ambos sentidos, como <code>csd impact --history</code>. Incluye propuestas e histórico.</p>'
-                   '<p class="depth" role="group" aria-label="Profundidad">Profundidad'
+    impact_html = ('<section><h3>Impacto</h3><p class="depth" role="group" aria-label="Profundidad">Profundidad'
                    + "".join(f'<button type="button" data-depth="{d}" aria-pressed="{str(d == 2).lower()}">{d}</button>'
                              for d in (1, 2, 3)) + '</p><div class="tree"></div></section>')
     all_mentions = []
@@ -1199,8 +1194,7 @@ def render(reg):
                     f'<tr{attrs(**common, kind=row["type"], kind_text=term(table, "type", row["type"]), areas=areas_of(key))}>{id_cell}'
                     f'<td>{esc(title_of(key))}</td><td class="meta">{esc(term(table, "type", row["type"]))}</td>'
                     f'{state_cell}<td class="meta">{links_cell(key)}</td></tr>')
-                kind = "Requisito · versión " + esc(row["version"]) + (
-                    f" · {len(versions)} versiones registradas" if len(versions) > 1 else "")
+                kind = "Requisito, versión " + esc(row["version"]) + (f" de {len(versions)}" if len(versions) > 1 else "")
                 head = facts([("Estado", enum(table, "status", row["status"])), ("Vigencia", vigencia(key, table)),
                               ("Tipo", enum(table, "type", row["type"])), ("Origen", enum(table, "origin", row["origin"]))])
                 body = [block("Descripción", row["description"]),
@@ -1208,7 +1202,7 @@ def render(reg):
                 if len(versions) > 1:
                     body.append("<section><h3>Versiones</h3><div class=\"wrap\"><table class=\"rel\"><tbody>" + "".join(
                         f'<tr><td>{ref(row_key(table, v))}{" <small>(esta versión)</small>" if v is row else ""}</td>'
-                        f'<td>{esc(" ".join(v["title"].split()))}</td><td>{state_of(row_key(table, v))}</td></tr>'
+                        f'<td>{esc(" ".join(v["title"].split()))}</td><td class="state">{state_of(row_key(table, v))}</td></tr>'
                         for v in versions) + "</tbody></table></div></section>")
             elif table == "decisions":
                 verification = row["verification_status"]
@@ -1223,8 +1217,6 @@ def render(reg):
                               ("Origen", enum(table, "origin", row["origin"])), ("Autor", esc(row["author"])),
                               ("Fecha", esc(row["date"]))])
                 state = reg.evidence.get(key, "")
-                caveat = ("<br><small>Describe los artefactos cuyas huellas constan. No acredita el entorno ni el "
-                          "comportamiento del resto del árbol.</small>") if state.startswith("Coincide") else ""
                 body = [block("Decisión", row["decision"]), block("Justificación", row["rationale"]),
                         block("Alternativas consideradas", row["alternatives"], "No registradas"), trace(key, table),
                         "<section><h3>Aprobación</h3>" + facts([
@@ -1233,7 +1225,7 @@ def render(reg):
                         "<section><h3>Implementación y verificación</h3>" + facts([
                             ("Implementación", enum(table, "implementation_status", row["implementation_status"])),
                             ("Verificación", enum(table, "verification_status", verification)),
-                            ("Vigencia de evidencia", (esc(state) + caveat) if state else '<span class="absent">No evaluada</span>'),
+                            ("Vigencia de evidencia", esc(state) if state else '<span class="absent">No evaluada</span>'),
                             ("Evidencia de ejecución", evidence(row["verification_evidence"]))]) + "</section>"]
             else:
                 lists[table].append(
@@ -1243,8 +1235,7 @@ def render(reg):
                 kind = "Petición de cambio"
                 head = facts([("Estado", enum(table, "status", row["status"])), ("Vigencia", vigencia(key, table)),
                               ("Fecha", esc(row["date"])), ("Autor", esc(row["author"]))])
-                head += ('<p class="note">El estado indica si la petición sigue abierta. CSD no registra el resultado '
-                         'de una petición: consulta los registros originados y su implementación y verificación.</p>')
+                head += '<p class="note">CSD no registra el resultado de una petición.</p>'
                 body = [block("Petición original", row["original_request"]), trace(key, table)]
             title = esc(title_of(key)) if table != "changes" else ""
             alias = f' data-alias="{esc(alias_of[key])}"' if key in alias_of else ""
@@ -1252,13 +1243,11 @@ def render(reg):
             found = mentions(row)
             all_mentions.extend((key, m) for m in found)
             if found:
-                body.append('<section><h3>Menciones en el texto sin relación registrada</h3><p class="note">IDs citados '
-                            'en los campos de texto de este registro sin ninguna relación entre ambos en relations.csv. '
-                            'No son relaciones; pueden señalar una relación omitida.</p><ul>'
+                body.append('<section><h3>IDs citados sin relación registrada</h3><ul>'
                             + "".join(f"<li>{mention_ref(m)}</li>" for m in found) + "</ul></section>")
             articles.append(
                 f'<article id="{anchor}" data-key="{esc(key)}" data-table="{table}"{alias}'
-                f' data-summary="{esc(title_of(key))}" data-state="{esc(term(table, "status", row["status"]))} · {esc(phase)}" hidden><header>'
+                f' data-summary="{esc(title_of(key))}" data-state="{esc(term(table, "status", row["status"]))}, {esc(phase)}" hidden><header>'
                 f'<p class="kind">{kind}</p><h2 tabindex="-1"><span class="id">{esc(key)}</span>{title}</h2>'
                 f'<p class="tools"><button type="button" class="copy" data-copy="{esc(key)}" aria-live="polite">'
                 f'Copiar ID</button><button type="button" class="back">Volver a la lista</button></p>{head}</header>'
@@ -1286,8 +1275,8 @@ def render(reg):
         ok = check in {"Extremos registrados", "Archivo presente"}
         phase = reg.phase(src)
         relation_rows.append(
-            f'<tr{attrs(status=check, kind=kind, kind_text=f"{names[0]} ({kind})" if names else kind, phase=phase, phase_text=phase_text(phase), from_=src, to=target_key(r), out=names[0] if names else "", in_=names[1] if names else "")}>'
-            f'<td>{endpoint(src)}</td><td class="meta">{esc(names[0]) if names else ""} <code class="raw">{esc(kind)}</code></td>'
+            f'<tr{attrs(status=check, kind=kind, kind_text=names[0] if names else kind, phase=phase, phase_text=phase_text(phase), from_=src, to=target_key(r), out=names[0] if names else "", in_=names[1] if names else "")}>'
+            f'<td>{endpoint(src)}</td><td class="meta" title="{esc(kind)}">{esc(names[0]) if names else esc(kind)}</td>'
             f'<td>{f"<code>{esc(dst)}</code>" if kind in FILES else endpoint(dst)}</td>'
             f'<td class="meta{"" if ok else " bad"}">{esc(check)}</td></tr>')
 
@@ -1308,12 +1297,12 @@ def render(reg):
     check_rows = []
     for name in [c[0] for c in CHECKS] + (["Otras incidencias"] if by_check["Otras incidencias"] else []):
         found = by_check[name]
-        result = " · ".join(filter(None, [found["error"] and plural(found["error"], "error", "errores"),
+        result = ", ".join(filter(None, [found["error"] and plural(found["error"], "error", "errores"),
                                           found["warning"] and plural(found["warning"], "advertencia", "advertencias")]))
         action = f'<button type="button" data-check="{esc(name)}">Ver incidencias</button>' if result else ""
         check_rows.append(f'<tr><td>{esc(name)}</td><td class="{"bad" if found["error"] else ""}">'
                           f'{result or "Sin incidencias"}</td><td>{action}</td></tr>')
-    totals = f'{plural(levels["error"], "error", "errores")} · {plural(levels["warning"], "advertencia", "advertencias")}'
+    totals = f'{plural(levels["error"], "error", "errores")}, {plural(levels["warning"], "advertencia", "advertencias")}'
 
     current = {t: list(dict.fromkeys(k for k in (row_key(t, row) for row in reg.rows[t])
                                      if k in anchors and reg.phase(k) == "vigente")) for t in STATES}
@@ -1323,7 +1312,7 @@ def render(reg):
         ("Requisitos vigentes sin decisión que los satisfaga", [k for k in req_now if "satisfies" not in in_kinds[k]], ""),
         ("Requisitos vigentes sin cambio de origen", [k for k in req_now if "originates_from" not in out_kinds[k]], ""),
         ("Decisiones vigentes sin requisito satisfecho", [k for k in dec_now if "satisfies" not in out_kinds[k]],
-         "Puede ser legítimo en decisiones de arquitectura, proceso o herramientas."),
+         ""),
         ("Decisiones vigentes sin cambio de origen", [k for k in dec_now if "originates_from" not in out_kinds[k]], ""),
         ("Decisiones implementadas total o parcialmente sin implemented_by",
          [k for k in working if "implemented_by" not in out_kinds[k]], ""),
@@ -1331,27 +1320,24 @@ def render(reg):
          [k for k in working if "verified_by" not in out_kinds[k]], ""),
         ("Decisiones con verificación Passed o Failed sin verified_by",
          [k for k in dec_now if nodes[k][1]["verification_status"] in {"Passed", "Failed"} and "verified_by" not in out_kinds[k]],
-         "La evidencia de ejecución puede citar archivos, pero no consta la relación con la prueba."),
+         ""),
     ]
-    coverage = ['<p class="note">Describe solo relaciones registradas en <code>relations.csv</code> entre registros '
-                'vigentes. Un hueco indica que algo no consta, no que falte en el proyecto, y puede ser legítimo. '
-                'Nada de esta vista mide el cumplimiento de los requisitos.</p><h3>Huecos registrados</h3>']
+    coverage = ['<p class="note">Relaciones registradas entre registros vigentes. Un hueco puede ser legítimo.</p>'
+                '<h3>Huecos registrados</h3>']
     for title, keys, note in gaps:
         coverage.append(f"<h4>{esc(title)} <small>({len(keys)})</small></h4>" + (f'<p class="note">{note}</p>' if note and keys else ""))
         coverage.append('<div class="wrap"><table class="rel"><tbody>' + "".join(
-            f"<tr><td>{ref(k)}</td><td>{esc(title_of(k))}</td><td>{state_of(k)}</td></tr>" for k in keys)
+            f'<tr><td>{ref(k)}</td><td>{esc(title_of(k))}</td><td class="state">{state_of(k)}</td></tr>' for k in keys)
             + "</tbody></table></div>" if keys else '<p class="note">Ninguno.</p>')
-    coverage.append(f"<h4>Menciones de IDs en el texto sin relación registrada <small>({len(all_mentions)})</small></h4>")
-    coverage.append('<p class="note">IDs citados literalmente en campos de texto sin ninguna relación entre ambos registros. '
-                    'No son relaciones.</p><div class="wrap"><table class="rel"><thead><tr><th>Registro</th><th>Menciona</th>'
+    coverage.append(f"<h4>IDs citados sin relación registrada <small>({len(all_mentions)})</small></h4>")
+    coverage.append('<div class="wrap"><table class="rel"><thead><tr><th>Registro</th><th>Cita</th>'
                     '</tr></thead><tbody>' + "".join(f"<tr><td>{ref(k)}</td><td>{mention_ref(m)}</td></tr>" for k, m in all_mentions)
                     + "</tbody></table></div>" if all_mentions else '<p class="note">Ninguna.</p>')
     satisfied = {(r["source"], r["target"]) for r in relations if r["relation"] == "satisfies"}
     outside = sum(1 for d, q in satisfied if d not in dec_now or q not in req_now)
-    coverage.append('<h3>Matriz de requisitos y decisiones</h3><p class="note">Relaciones <code>satisfies</code> entre '
-                    'requisitos vigentes (filas) y decisiones vigentes (columnas)'
-                    + (f". {plural(outside, 'relación afecta', 'relaciones afectan')} a registros no vigentes y se "
-                       "consulta en el detalle." if outside else ".") + "</p>")
+    coverage.append('<h3>Matriz de requisitos y decisiones</h3>' + (
+        f'<p class="note">{plural(outside, "relación satisfies queda fuera", "relaciones satisfies quedan fuera")} '
+        'por afectar a registros no vigentes.</p>' if outside else ""))
     if req_now and dec_now:
         cols = [sum((d, q) in satisfied for q in req_now) for d in dec_now]
         head = "".join(f'<th class="v" scope="col">{ref(d)}</th>' for d in dec_now)
@@ -1381,9 +1367,7 @@ def render(reg):
             for path in data["files"]:
                 fingerprinted[str(path)].add(row["id"])
     paths = sorted(set(linked) | set(fingerprinted), key=lambda f: (PurePosixPath(f).parent.as_posix(), f))
-    coverage.append('<h3>Archivos</h3><p class="note">Archivos enlazados con <code>implemented_by</code> o '
-                    '<code>verified_by</code>, agrupados por directorio. La última columna procede de las huellas de '
-                    '<code>verification_evidence</code> y no es una relación.</p>')
+    coverage.append('<h3>Archivos</h3>')
     if paths:
         ids = lambda keys: ", ".join(ref(k) for k in sorted(keys)) or '<span class="absent">—</span>'
         file_rows, folder = [], None
@@ -1397,7 +1381,7 @@ def render(reg):
                              f'<td>{ids(linked[path]["implemented_by"])}</td><td>{ids(linked[path]["verified_by"])}</td>'
                              f'<td>{ids(fingerprinted[path])}</td></tr>')
         coverage.append('<div class="wrap"><table class="rel files-index"><thead><tr><th>Archivo</th><th>Estado</th>'
-                        '<th>Implementado por</th><th>Verificado por</th><th>En huellas de evidencia</th></tr></thead>'
+                        '<th>Implementado por</th><th>Verificado por</th><th>Con huella en la evidencia</th></tr></thead>'
                         f'<tbody>{"".join(file_rows)}</tbody></table></div>')
     else:
         coverage.append('<p class="note">Sin archivos enlazados.</p>')
@@ -1407,7 +1391,7 @@ def render(reg):
             return f"<p>{empty}</p>"
         cells = "".join(f"<th>{h}</th>" for h in head)
         return (f'<div class="wrap"><table class="list"><thead><tr>{cells}</tr></thead><tbody>{"".join(rows)}'
-                f'</tbody></table></div><p class="none note" hidden>Ninguna fila coincide con la búsqueda y los filtros.</p>')
+                f'</tbody></table></div><p class="none note" hidden>Sin coincidencias.</p>')
 
     views = {
         "requirements": ({"status": "Estado", "kind": "Tipo", "phase": "Vigencia", "areas": "Archivos en"}, "", table_html(
@@ -1415,25 +1399,18 @@ def render(reg):
         "decisions": ({"status": "Estado", "kind": "Verificación", "phase": "Vigencia", "areas": "Archivos en"}, "", table_html(
             ["ID", "Título", "Estado", "Aprobación", "Implementación", "Verificación"], lists["decisions"])),
         "changes": ({"status": "Estado", "phase": "Vigencia"}, "", table_html(
-            ["ID", "Petición original (extracto)", "Fecha y autor", "Estado", "Vínculos"], lists["changes"])),
-        "relations": ({"status": "Comprobación", "kind": "Relación", "phase": "Vigencia del origen"},
-                      '<p class="note">Relaciones tal como constan en <code>relations.csv</code>, en el orden del archivo. '
-                      'No se infieren vínculos. La columna Comprobación indica si cada extremo existe en los CSV o en '
-                      'el árbol de archivos actual.</p>',
+            ["ID", "Petición", "Fecha y autor", "Estado", "Vínculos"], lists["changes"])),
+        "relations": ({"status": "Comprobación", "kind": "Relación", "phase": "Vigencia del origen"}, "",
                       table_html(["Origen", "Relación", "Destino", "Comprobación"], relation_rows)),
         "coverage": ({}, "", "".join(coverage)),
         "integrity": ({"status": "Nivel", "kind": "Comprobación"},
-                      f'<p><b>{totals}</b> en los CSV de esta instantánea.</p><p class="note">Estas comprobaciones '
-                      'verifican la estructura y la coherencia de los registros. No demuestran que el software cumpla '
-                      'los requisitos ni miden la corrección semántica o la cobertura. Reprodúcelas con '
-                      '<code>csd check</code> o <code>python3 .csd/csd.py check</code>.</p>'
+                      f'<p><b>{totals}</b></p><p class="note">Comprueban la estructura de los registros, no el '
+                      'cumplimiento de los requisitos.</p>'
                       '<h3>Comprobaciones ejecutadas</h3><div class="wrap"><table class="checks rel"><thead><tr>'
                       '<th>Comprobación</th><th>Resultado</th><th><span class="sr">Acción</span></th></tr></thead><tbody>'
-                      + "".join(check_rows) + '</tbody></table></div><h3>No ejecutadas al generar esta página</h3>'
-                      '<ul class="note"><li>Comparación con un commit anterior (<code>check --against REF</code>): '
-                      'detecta registros, relaciones o contenido histórico alterados. Ejecútala desde la terminal.</li>'
-                      '<li>Corrección semántica de los registros, autenticidad de las aprobaciones y cumplimiento real '
-                      'de los requisitos: requieren revisión humana.</li></ul><h3 id="issues">Incidencias</h3>',
+                      + "".join(check_rows) + '</tbody></table></div><h3>No ejecutadas</h3>'
+                      '<ul class="note"><li>Comparación con un commit anterior (<code>check --against REF</code>)</li>'
+                      '<li>Revisión semántica y autenticidad de las aprobaciones</li></ul><h3 id="issues">Incidencias</h3>',
                       table_html(["Nivel", "Registro", "Comprobación", "Mensaje"], issue_rows,
                                  "Sin incidencias estructurales.")),
     }
@@ -1447,30 +1424,28 @@ def render(reg):
     oid, tree = snapshot_ref(reg.root)
     short = oid[:12] if re.fullmatch(r"[0-9a-f]{40,64}", oid) else oid
     now = datetime.now(timezone.utc)
-    sources = "<br>".join(f"<code>.csd/{t}.csv</code> · {plural(len(reg.rows[t]), 'fila', 'filas')}" for t in SCHEMA)
+    sources = "<br>".join(f"<code>.csd/{t}.csv</code>: {plural(len(reg.rows[t]), 'fila', 'filas')}" for t in SCHEMA)
     provenance = facts([
         ("Repositorio", esc(reg.root.name)), ("Commit (HEAD)", f"<code>{esc(oid)}</code>"),
-        ("Estado del árbol", esc(tree) + "<br><small>Los datos se leen del árbol de trabajo al generar la página. "
-                                         "Con cambios locales pueden diferir del commit.</small>"),
+        ("Estado del árbol", esc(tree) + ("<br><small>Los datos pueden diferir del commit.</small>"
+                                         if tree == "con cambios locales" else "")),
         ("Generada", f'<code>{now.isoformat(timespec="seconds")}</code>'), ("Fuentes", sources),
-        ("Integridad", f'<a href="#integrity">{totals}</a>'),
-        ("Comparación histórica", "No ejecutada (<code>check --against REF</code>)")])
+        ("Integridad", f'<a href="#integrity">{totals}</a>')])
     signature = base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
     document = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{signature}'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>CSD Explorer · {esc(reg.root.name)}</title><style>{CSS}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CSD Explorer: {esc(reg.root.name)}</title><style>{CSS}</style>
 <noscript><style>main>section[hidden],#detail article[hidden]{{display:block!important}}</style></noscript></head>
-<body data-tab="requirements"><header class="top"><h1>CSD Explorer<span class="repo"> · {esc(reg.root.name)}</span></h1>
-<details class="prov"><summary>Instantánea de solo lectura · commit <code>{esc(short)}</code> · {esc(tree)} · generada {now.strftime('%Y-%m-%d %H:%M')} UTC</summary>{provenance}</details></header>
+<body data-tab="requirements"><header class="top"><h1>CSD Explorer <span class="repo">{esc(reg.root.name)}</span></h1>
+<details class="prov"><summary>Commit <code>{esc(short)}</code>, {esc(tree)}, generada {now.strftime('%Y-%m-%d %H:%M')} UTC</summary>{provenance}</details></header>
 <nav class="tabs" aria-label="Vistas">{tabs}</nav>
-<div class="toolbar" role="search"><label class="grow"><span>Buscar por ID o contenido</span><input id="search" type="search" autocomplete="off" aria-describedby="hint"></label>
+<div class="toolbar" role="search"><label class="grow"><span>Buscar</span><input id="search" type="search" autocomplete="off" placeholder="ID o texto"></label>
 <label><span>Estado</span><select id="status"></select></label><label><span>Tipo</span><select id="kind"></select></label>
 <label><span>Vigencia</span><select id="phase"></select></label><label><span>Archivos en</span><select id="areas"></select></label>
 <button id="reset" type="button" hidden>Quitar filtros</button>
-<p id="hint" class="hint">Intro abre el registro si escribes un ID exacto, como REQ-008. La tecla / lleva a la búsqueda.</p>
-<p id="results" aria-live="polite"></p><p id="stray" hidden>El registro abierto no coincide con la búsqueda o los filtros actuales.</p></div>
+<p id="results" class="sr" aria-live="polite"></p><p id="stray" hidden>El registro abierto está oculto por los filtros.</p></div>
 <div class="workspace"><main>{''.join(content)}</main><aside id="detail" aria-label="Detalle del registro">
-<p id="placeholder" class="note">Selecciona un registro para ver su contenido íntegro, su trazabilidad y sus incidencias.</p>
+<p id="placeholder" class="note">Selecciona un registro.</p>
 {''.join(articles)}</aside></div><script>{JS}</script></body></html>"""
     dest = reg.root / ".csd" / "explorer.html"
     atomic_write(dest, document.encode())
