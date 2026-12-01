@@ -16,6 +16,7 @@ import csd
 
 SOURCE = Path(__file__).resolve().parents[1]
 FIXTURES = SOURCE / "tests" / "fixtures"
+UNSATISFIED = {"level": "warning", "record": "REQ-002@1", "message": "Requisito vigente sin decisión que lo satisfaga."}
 
 
 class ParseHTML(HTMLParser):
@@ -199,7 +200,8 @@ class CSDTest(unittest.TestCase):
         self.assertEqual(self.check("--against", base)["errors"], 0)
         self.assertEqual(self.result("query", "--id", "DEC")["records"], [])
         (self.root / "src/reader.py").unlink()
-        self.assertGreater(self.check()["warnings"], 0)
+        self.assertIn("Archivo histórico ausente: src/reader.py",
+                      [i["message"] for i in self.check()["issues"] if i["level"] == "warning"])
 
     def test_approval_and_incompatible_states(self):
         self.seed()
@@ -327,7 +329,7 @@ class CSDTest(unittest.TestCase):
         rows = self.read("decisions")
         rows[0].update(verification_status="Passed", verification_evidence=json.dumps(data))
         self.write("decisions", rows)
-        self.assertEqual(self.check()["warnings"], 0)
+        self.assertEqual(self.check()["issues"], [UNSATISFIED])
         self.assertIn("Coincide", self.result("show", "DEC-001")["evidence_state"])
         (self.root / names[1]).write_bytes(b"# bytes nuevos")
         self.assertIn("potencialmente obsoleta", str(self.check()))
@@ -407,6 +409,19 @@ class CSDTest(unittest.TestCase):
         self.assertIn('href="#REQ-002@1">REQ-002</a>', mentions)
         self.assertIn("REQ-404</code> <span class=\"flag\">no consta en los CSV", mentions)
         self.assertNotIn('href="#DEC-001"', mentions)
+
+    def test_requirement_without_decision_warns(self):
+        self.seed()
+        report = self.check()
+        self.assertEqual(report["errors"], 0)
+        self.assertEqual([i for i in report["issues"] if "sin decisión" in i["message"]], [UNSATISFIED])
+        relations = self.read("relations")
+        self.write("relations", relations + [{"source": "DEC-002", "relation": "satisfies", "target": "REQ-002@1"}])
+        self.assertNotIn(UNSATISFIED, self.check()["issues"])
+        rows = self.read("decisions")
+        rows[1].update(status="Rejected", approval_status="NotRequired")
+        self.write("decisions", rows)
+        self.assertIn(UNSATISFIED, self.check()["issues"])
 
     def test_open_regenerates_before_launch(self):
         self.install()

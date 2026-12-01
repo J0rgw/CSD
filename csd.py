@@ -510,6 +510,14 @@ def validate(reg):
     validate_relations(reg)
 
 
+def unsatisfied(reg):
+    """Versiones vigentes de requisitos sin una decisión no histórica que las satisfaga."""
+    satisfied = {r["target"] for r in reg.rows["relations"]
+                 if r["relation"] == "satisfies" and reg.nodes.get(r["source"], (None,))[0] == "decisions"
+                 and reg.phase(r["source"]) != "histórica"}
+    return [key for key in sorted(reg.current_req.values()) if key not in satisfied]
+
+
 def validate_relations(reg):
     seen, graph, successors = set(), defaultdict(set), defaultdict(set)
     for r in reg.rows["relations"]:
@@ -549,6 +557,8 @@ def validate_relations(reg):
     for key, (table, row) in reg.nodes.items():
         if table == "decisions" and row["status"] == "Superseded" and len(successors[key]) != 1:
             reg.issue(key, "Una decisión sustituida debe tener una única sucesora efectiva.")
+    for key in unsatisfied(reg):
+        reg.issue(key, "Requisito vigente sin decisión que lo satisfaga.", "warning")
     # Eliminación topológica iterativa, también para cadenas históricas largas.
     counts = Counter(dst for edges in graph.values() for dst in edges)
     queue = deque(k for k in graph if not counts[k])
@@ -655,6 +665,7 @@ CHECKS = [
                             "Tipo de requisito inválido", "approval_status inválido", "implementation_status inválido",
                             "verification_status inválido")),
     ("Versiones de requisitos", ("Versiones no consecutivas", "Retirada sin requisito vigente")),
+    ("Requisitos vigentes con decisión", ("Requisito vigente sin decisión",)),
     ("Coherencia de estados en decisiones", ("Una decisión normativa requiere", "Rechazo y aprobación",
                                              "Implementación sin decisión", "Verificación incompatible")),
     ("Atribución de aprobaciones", ("Aprobación y evidencia de atribución", "La atribución humana")),
@@ -1313,9 +1324,10 @@ def render(reg):
     current = {t: list(dict.fromkeys(k for k in (row_key(t, row) for row in reg.rows[t])
                                      if k in anchors and reg.phase(k) == "vigente")) for t in STATES}
     req_now, dec_now = current["requirements"], current["decisions"]
+    pending = set(unsatisfied(reg))
     working = [k for k in dec_now if nodes[k][1]["implementation_status"] in {"Partial", "Implemented"}]
     gaps = [
-        ("Requisitos vigentes sin decisión que los satisfaga", [k for k in req_now if "satisfies" not in in_kinds[k]], ""),
+        ("Requisitos vigentes sin decisión que los satisfaga", [k for k in req_now if k in pending], ""),
         ("Requisitos vigentes sin cambio de origen", [k for k in req_now if "originates_from" not in out_kinds[k]], ""),
         ("Decisiones vigentes sin requisito satisfecho", [k for k in dec_now if "satisfies" not in out_kinds[k]],
          ""),
